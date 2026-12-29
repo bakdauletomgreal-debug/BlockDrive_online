@@ -3429,7 +3429,32 @@ three/build/three.module.js:
  </div>`;
  document.body.appendChild(panel);
  const btn=document.createElement("button");btn.textContent="🌐 Играть с другом";btn.id="bdPeerButton";
- btn.style.cssText="position:fixed;left:5vw;bottom:58px;z-index:11000;background:#8b55d9;color:white;border:0;border-radius:10px;padding:10px 15px;font-weight:bold";
+ btn.style.cssText="position:fixed;left:5vw;top:calc(100vh - 125px);z-index:11000;background:#8b55d9;color:white;border:0;border-radius:10px;padding:10px 15px;font-weight:bold;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab";
+ // Drag the floating "Play with a friend" button with touch or mouse.
+ let bdDragging=false,bdMoved=false,bdStartX=0,bdStartY=0,bdLeft=0,bdTop=0;
+ try {
+   const saved=JSON.parse(localStorage.getItem("bdPeerButtonPosition")||"null");
+   if(saved&&Number.isFinite(saved.x)&&Number.isFinite(saved.y)){btn.style.left=Math.max(0,Math.min(innerWidth-btn.offsetWidth,saved.x))+"px";btn.style.top=Math.max(0,Math.min(innerHeight-btn.offsetHeight,saved.y))+"px";}
+ } catch {}
+ btn.addEventListener("pointerdown",e=>{
+   bdDragging=true;bdMoved=false;bdStartX=e.clientX;bdStartY=e.clientY;
+   const r=btn.getBoundingClientRect();bdLeft=r.left;bdTop=r.top;
+   btn.setPointerCapture(e.pointerId);btn.style.cursor="grabbing";e.preventDefault();
+ });
+ btn.addEventListener("pointermove",e=>{
+   if(!bdDragging)return;
+   const dx=e.clientX-bdStartX,dy=e.clientY-bdStartY;
+   if(Math.abs(dx)+Math.abs(dy)>5)bdMoved=true;
+   if(!bdMoved)return;
+   const x=Math.max(0,Math.min(innerWidth-btn.offsetWidth,bdLeft+dx));
+   const y=Math.max(0,Math.min(innerHeight-btn.offsetHeight,bdTop+dy));
+   btn.style.left=x+"px";btn.style.top=y+"px";
+ });
+ btn.addEventListener("pointerup",()=>{
+   if(bdDragging&&bdMoved){try{const r=btn.getBoundingClientRect();localStorage.setItem("bdPeerButtonPosition",JSON.stringify({x:r.left,y:r.top}));}catch{}}
+   bdDragging=false;btn.style.cursor="grab";
+ });
+ btn.addEventListener("pointercancel",()=>{bdDragging=false;btn.style.cursor="grab";});
  document.body.appendChild(btn);
  const status=t=>$("bdPeerStatus").textContent=t;
  const syncStatus=t=>$("bdPeerSync").textContent=t;
