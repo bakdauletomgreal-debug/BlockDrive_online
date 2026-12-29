@@ -1,0 +1,22 @@
+{
+  "name": "BlockDrive",
+  "short_name": "BlockDrive",
+  "description": "BlockDrive — игра в браузере",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": [
+    "fullscreen",
+    "standalone"
+  ],
+  "background_color": "#1a1f36",
+  "theme_color": "#1a1f36",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
