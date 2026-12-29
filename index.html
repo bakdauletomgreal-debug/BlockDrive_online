@@ -3447,41 +3447,20 @@ three/build/three.module.js:
  </div>`;
  document.body.appendChild(panel);
  const btn=document.createElement("button");btn.textContent="🌐 Играть с другом";btn.id="bdPeerButton";
- btn.style.cssText="position:fixed;left:5vw;top:calc(100vh - 125px);z-index:11000;background:#8b55d9;color:white;border:0;border-radius:10px;padding:10px 15px;font-weight:bold;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab";
- // Reliable touch + mouse dragging.
- let bdDragMode="",bdStartX=0,bdStartY=0,bdLeft=0,bdTop=0,bdMoved=false,bdSuppressClick=false;
- try {
-   const saved=JSON.parse(localStorage.getItem("bdPeerButtonPosition")||"null");
-   if(saved&&Number.isFinite(saved.x)&&Number.isFinite(saved.y)){btn.style.left=Math.max(0,Math.min(innerWidth-80,saved.x))+"px";btn.style.top=Math.max(0,Math.min(innerHeight-55,saved.y))+"px";}
- } catch {}
- function bdBegin(x,y,mode,e){
-   bdDragMode=mode;bdMoved=false;bdStartX=x;bdStartY=y;
-   const r=btn.getBoundingClientRect();bdLeft=r.left;bdTop=r.top;
-   btn.style.cursor="grabbing";
-   if(e&&e.cancelable)e.preventDefault();
- }
- function bdMove(x,y,e){
-   if(!bdDragMode)return;
-   const dx=x-bdStartX,dy=y-bdStartY;
-   if(Math.abs(dx)+Math.abs(dy)>3)bdMoved=true;
-   if(!bdMoved)return;
-   if(e&&e.cancelable)e.preventDefault();
-   const r=btn.getBoundingClientRect();
-   btn.style.left=Math.max(0,Math.min(innerWidth-r.width,bdLeft+dx))+"px";
-   btn.style.top=Math.max(0,Math.min(innerHeight-r.height,bdTop+dy))+"px";
- }
- function bdFinish(){
-   if(!bdDragMode)return;
-   if(bdMoved){bdSuppressClick=true;try{const r=btn.getBoundingClientRect();localStorage.setItem("bdPeerButtonPosition",JSON.stringify({x:r.left,y:r.top}));}catch{}}
-   bdDragMode="";bdMoved=false;btn.style.cursor="grab";
- }
- btn.addEventListener("touchstart",e=>{const t=e.changedTouches[0];if(t)bdBegin(t.clientX,t.clientY,"touch",e);},{passive:false});
- window.addEventListener("touchmove",e=>{if(bdDragMode!=="touch")return;const t=e.touches[0];if(t)bdMove(t.clientX,t.clientY,e);},{passive:false});
- window.addEventListener("touchend",bdFinish,{passive:true});
- window.addEventListener("touchcancel",bdFinish,{passive:true});
- btn.addEventListener("mousedown",e=>{if(e.button===0)bdBegin(e.clientX,e.clientY,"mouse",e)});
- window.addEventListener("mousemove",e=>{if(bdDragMode==="mouse")bdMove(e.clientX,e.clientY,e)});
- window.addEventListener("mouseup",bdFinish);
+ btn.style.cssText="position:fixed;left:5vw;top:calc(100vh - 125px);z-index:2147483000;background:#8b55d9;color:white;border:0;border-radius:10px;padding:10px 15px;font-weight:bold;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:contain;cursor:grab";
+ // iOS Safari + Android touch dragging; listen in capture phase.
+ let bdDragMode="",bdTouchId=null,bdStartX=0,bdStartY=0,bdLeft=0,bdTop=0,bdMoved=false,bdSuppressClick=false;
+ try{const saved=JSON.parse(localStorage.getItem("bdPeerButtonPosition")||"null");if(saved&&Number.isFinite(saved.x)&&Number.isFinite(saved.y)){btn.style.left=Math.max(0,Math.min(innerWidth-80,saved.x))+"px";btn.style.top=Math.max(0,Math.min(innerHeight-55,saved.y))+"px";}}catch{}
+ function bdBegin(x,y,mode,e,id=null){bdDragMode=mode;bdTouchId=id;bdMoved=false;bdStartX=x;bdStartY=y;const r=btn.getBoundingClientRect();bdLeft=r.left;bdTop=r.top;btn.style.cursor="grabbing";if(e&&e.cancelable)e.preventDefault();}
+ function bdMove(x,y,e){if(!bdDragMode)return;const dx=x-bdStartX,dy=y-bdStartY;if(Math.abs(dx)+Math.abs(dy)>2)bdMoved=true;if(!bdMoved)return;if(e&&e.cancelable)e.preventDefault();const r=btn.getBoundingClientRect();btn.style.left=Math.max(0,Math.min(document.documentElement.clientWidth-r.width,bdLeft+dx))+"px";btn.style.top=Math.max(0,Math.min(document.documentElement.clientHeight-r.height,bdTop+dy))+"px";}
+ function bdFinish(){if(!bdDragMode)return;if(bdMoved){bdSuppressClick=true;try{const r=btn.getBoundingClientRect();localStorage.setItem("bdPeerButtonPosition",JSON.stringify({x:r.left,y:r.top}));}catch{}}bdDragMode="";bdTouchId=null;bdMoved=false;btn.style.cursor="grab";}
+ btn.addEventListener("touchstart",e=>{if(e.changedTouches.length){const t=e.changedTouches[0];bdBegin(t.clientX,t.clientY,"touch",e,t.identifier);}},{capture:true,passive:false});
+ document.addEventListener("touchmove",e=>{if(bdDragMode!=="touch")return;for(const t of e.changedTouches){if(t.identifier===bdTouchId){bdMove(t.clientX,t.clientY,e);break;}}},{capture:true,passive:false});
+ document.addEventListener("touchend",e=>{if(bdDragMode==="touch"&&Array.from(e.changedTouches).some(t=>t.identifier===bdTouchId))bdFinish();},{capture:true,passive:true});
+ document.addEventListener("touchcancel",bdFinish,{capture:true,passive:true});
+ btn.addEventListener("mousedown",e=>{if(e.button===0)bdBegin(e.clientX,e.clientY,"mouse",e);});
+ document.addEventListener("mousemove",e=>{if(bdDragMode==="mouse")bdMove(e.clientX,e.clientY,e);},{capture:true,passive:false});
+ document.addEventListener("mouseup",bdFinish,true);
  btn.addEventListener("click",e=>{if(bdSuppressClick){e.preventDefault();e.stopImmediatePropagation();bdSuppressClick=false;}},true);
  document.body.appendChild(btn);
  const status=t=>$("bdPeerStatus").textContent=t;
